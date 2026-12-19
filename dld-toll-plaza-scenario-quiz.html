@@ -1,0 +1,617 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>DLD Toll Plaza Scenario Quiz</title>
+<style>
+  :root{
+    --bg:#f3efe7; --card:#fffdf7; --card2:#ede7da; --ink:#2b2620; --muted:#6f6455;
+    --line:#ddd2bf; --accent:#0e7569; --accent-ink:#ffffff; --accent-soft:#dff0ec;
+    --warm:#c2610c; --warm-soft:#f7e7d3; --good:#177245; --good-soft:#e0f0e4;
+    --bad:#b42318; --bad-soft:#f9e3df; --shadow:0 10px 30px rgba(80,64,40,.12);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#1d1a16; --card:#2a251f; --card2:#352e26; --ink:#f3ecdf; --muted:#b8ab97;
+      --line:#4a4034; --accent:#2fae9d; --accent-ink:#10201c; --accent-soft:#1e3a35;
+      --warm:#e59a4f; --warm-soft:#453322; --good:#5cc98a; --good-soft:#1f3a2a;
+      --bad:#f08a7d; --bad-soft:#472a26; --shadow:0 10px 30px rgba(0,0,0,.35);
+    }
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:"Avenir Next","Segoe UI",system-ui,-apple-system,sans-serif;
+    font-size:18px; line-height:1.5;
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+  }
+  main{max-width:760px;margin:0 auto;padding:20px 16px 28px}
+  h1,h2{font-family:Georgia,"Times New Roman",serif;line-height:1.2;margin:0}
+  h1{font-size:clamp(28px,6vw,40px)}
+  h2{font-size:clamp(24px,5vw,32px)}
+  .lead{color:var(--muted);margin:10px 0 0;font-size:18px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:20px;
+        box-shadow:var(--shadow);padding:22px;margin-top:18px}
+  .tag{display:inline-block;font-size:13px;font-weight:700;letter-spacing:.04em;
+       text-transform:uppercase;padding:5px 11px;border-radius:999px;
+       background:var(--warm-soft);color:var(--warm)}
+  .tag.sir{background:var(--accent-soft);color:var(--accent)}
+  .legend{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
+  .legend div{background:var(--card2);border-radius:14px;padding:12px 14px;font-size:16px}
+  .legend b{display:block;font-size:14px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+  .mono{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+  button{font:inherit;cursor:pointer;min-height:52px;border-radius:14px}
+  .primary{width:100%;border:0;background:var(--accent);color:var(--accent-ink);
+           font-weight:700;font-size:19px;padding:14px 20px;margin-top:20px}
+  .primary:active{transform:translateY(1px)}
+  .meta{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;
+        color:var(--muted);font-size:16px;font-weight:600;margin-top:4px}
+  .bar{height:12px;background:var(--card2);border-radius:999px;overflow:hidden;margin-top:10px}
+  .bar i{display:block;height:100%;width:0;background:var(--accent);border-radius:999px;
+         transition:width .35s ease}
+  @media (prefers-reduced-motion: reduce){.bar i{transition:none}}
+  .scenario{font-size:clamp(20px,4.6vw,24px);font-weight:650;line-height:1.45;margin:16px 0 4px}
+  .ask{color:var(--muted);margin:0 0 6px;font-size:17px}
+  .options{display:grid;gap:12px;margin-top:16px}
+  .opt{text-align:left;width:100%;background:var(--card);color:var(--ink);
+       border:2px solid var(--line);padding:15px 16px;font-size:18px;line-height:1.4;
+       display:flex;gap:12px;align-items:flex-start}
+  .opt .letter{flex:0 0 auto;width:32px;height:32px;border-radius:50%;
+       background:var(--card2);display:grid;place-items:center;font-weight:800;font-size:15px}
+  .opt:not(:disabled):hover{border-color:var(--accent)}
+  .opt:disabled{cursor:default;opacity:1}
+  .opt.correct{border-color:var(--good);background:var(--good-soft)}
+  .opt.correct .letter{background:var(--good);color:#fff}
+  .opt.wrong{border-color:var(--bad);background:var(--bad-soft)}
+  .opt.wrong .letter{background:var(--bad);color:#fff}
+  .opt.dim{opacity:.55}
+  .feedback{margin-top:18px;border-radius:16px;padding:16px 18px;font-size:17px;display:none}
+  .feedback.show{display:block}
+  .feedback.good{background:var(--good-soft)}
+  .feedback.bad{background:var(--bad-soft)}
+  .feedback b{font-size:18px}
+  .feedback p{margin:6px 0 0}
+  .score-big{font-size:56px;font-weight:800;line-height:1;margin:14px 0 4px}
+  .verdict{color:var(--muted);margin:0}
+  .review-item{border-top:1px solid var(--line);padding:16px 0}
+  .review-item:first-of-type{border-top:0}
+  .review-item .q{font-weight:650;font-size:17px;margin:8px 0}
+  .review-item p{margin:4px 0;font-size:16px}
+  .review-item .yours{color:var(--bad)}
+  .review-item .right{color:var(--good);font-weight:650}
+  .review-item .why{color:var(--muted)}
+  .pill{display:inline-block;font-size:13px;font-weight:700;padding:3px 10px;border-radius:999px}
+  .pill.ok{background:var(--good-soft);color:var(--good)}
+  .pill.no{background:var(--bad-soft);color:var(--bad)}
+  footer{text-align:center;color:var(--muted);font-size:15px;padding:26px 10px 6px}
+  [hidden]{display:none !important}
+  @media (max-width:520px){
+    .legend{grid-template-columns:1fr}
+    .card{padding:18px 16px}
+    body{font-size:17px}
+  }
+</style>
+</head>
+<body>
+<main>
+
+  <!-- START -->
+  <section id="startScreen">
+    <h1>Board pe kya hoga?</h1>
+    <p class="lead">45 sawal — board ki asal situations, aur beech beech me wo sawal jo sir viva me pooch sakte hain. Har jawab ke baad easy words me wajah bhi milegi.</p>
+
+    <div class="card">
+      <span class="tag">Quick board legend</span>
+      <div class="legend">
+        <div><b>Buttons</b>BTN0 = vehicle aaya<br>BTN1 = coin dala<br>BTN3 = reset (BTN2 unused)</div>
+        <div><b>Switches</b>SW1–SW0 = vehicle<br>SW3–SW2 = coin<br>SW4 = stats display</div>
+        <div><b>Fees</b>Bike 5 · Car 15<br>Van 25 · Truck 40</div>
+        <div><b>Coins</b>5 · 10 · 20 · 50</div>
+        <div><b>LEDs</b>LD0 = gate · LD1 = alarm<br>LD7–LD5 = state (binary)</div>
+        <div><b>Display</b>Left | Right<br>Fee | Paid — change state me Fee | Change<br>SW4=1: Vehicles | Revenue</div>
+      </div>
+      <button class="primary" id="startBtn" type="button">Quiz shuru karo</button>
+    </div>
+  </section>
+
+  <!-- QUIZ -->
+  <section id="quizScreen" hidden>
+    <div class="meta">
+      <span id="qCount">Question 1 of 45</span>
+      <span id="scoreNow">Score: 0</span>
+    </div>
+    <div class="bar" aria-hidden="true"><i id="barFill"></i></div>
+
+    <div class="card">
+      <span class="tag" id="qTag">Scenario</span>
+      <p class="scenario" id="qText"></p>
+      <p class="ask" id="qAsk"></p>
+      <div class="options" id="options"></div>
+      <div class="feedback" id="feedback" role="status"></div>
+      <button class="primary" id="nextBtn" type="button" hidden>Agla sawal →</button>
+    </div>
+  </section>
+
+  <!-- RESULT -->
+  <section id="resultScreen" hidden>
+    <div class="card">
+      <span class="tag">Result</span>
+      <div class="score-big" id="finalScore">0 / 45</div>
+      <p class="verdict" id="verdict"></p>
+      <button class="primary" id="retakeBtn" type="button">Dobara try karo (shuffle ke saath)</button>
+    </div>
+    <div class="card">
+      <h2>Review — saare sawal</h2>
+      <p class="lead">Jo galat hue, un ki wajah dobara parh lo. Viva me yehi situations bolni hain.</p>
+      <div id="reviewList"></div>
+    </div>
+  </section>
+
+  <footer>Designed &amp; Developed by Harris</footer>
+</main>
+
+<script>
+// Correct answer is always options[0] in the data; options are shuffled on screen.
+var QUESTIONS = [
+/* ---------- SCENARIOS ---------- */
+{t:"Scenario",q:"Van select hai (SW1=1, SW0=0). BTN0 dabaya, phir coin 20 select kar ke BTN1 dabaya.",a:"Ab board pe kya hoga?",
+ o:["Alarm LED (LD1) jalegi, gate band rahega, display 25 | 20 — machine aur paisay ka wait karegi",
+    "Gate khul jayega, kyunke 20 van ke liye kaafi hai",
+    "Display 25 | 05 ho jayega aur change milega",
+    "Machine reset ho ke 00 | 00 pe chali jayegi"],
+ e:"Van ki fee 25 hai, paid sirf 20. CHECK_FEE (s3) me enough = (20 >= 25) = 0, to alarm register ON ho jata hai aur machine wapas WAIT_PAYMENT (s2) me aa jati hai. Gate sirf s4 me khulta hai."},
+
+{t:"Scenario",q:"Upar wali van ne ab coin 10 aur dala (BTN1 dobara). Paid 20 + 10 = 30 ho gaya.",a:"Ab sequence kya hogi?",
+ o:["Gate LED exactly 4 second ON, phir display 25 | 05 exactly 2 second, phir idle 00 | 00",
+    "Gate 2 second, phir change 25 | 05 chaar second",
+    "Foran change 5 dikhega, gate baad me khulega",
+    "Display 25 | 30 hi rahega aur machine wahin ruk jayegi"],
+ e:"30 >= 25, accept ho gaya. s4 OPEN_GATE exactly 4.000 s (timer 0,1,2,3), phir s5 RETURN_CHANGE exactly 2.000 s jahan right side pe change 30 − 25 = 5 dikhta hai, phir s0."},
+
+{t:"Scenario",q:"Car (fee 15) ne 10 + 10 dala. Gate LED abhi jali hai.",a:"Gate khulay honay ke doran display kya dikhayega?",
+ o:["15 | 20 — left fee, right paid",
+    "15 | 05 — left fee, right change",
+    "01 | 15 — vehicles aur revenue",
+    "00 | 00 — transaction khatam ho gaya"],
+ e:"s4 me display fee | paid dikhata hai. Change sirf s5 me right side pe aata hai. Stats (01 | 15) tab dikhega jab SW4 = 1 karo."},
+
+{t:"Scenario",q:"Car 10 + 10 de chuki, gate ke 4 second guzar gaye.",a:"Ab display aur timing kya hogi?",
+ o:["15 | 05 exactly 2 second ke liye, phir 00 | 00",
+    "15 | 20 do second aur, phir 00 | 00",
+    "15 | 05 chaar second ke liye",
+    "Foran 00 | 00, change kabhi display nahi hota"],
+ e:"s5 RETURN_CHANGE me right = change = 20 − 15 = 5, timer 0,1 gin ke exactly 2.000 s. Aakhri pal clear_payment se paid = 0 ho jata hai aur machine s0 me 00 | 00 dikhati hai."},
+
+{t:"Scenario",q:"Do cars guzar chuki hain, dono ne fee 15 di. Ab SW4 = 1 kar diya.",a:"Display kya dikhayega?",
+ o:["02 | 30 — left vehicles, right revenue",
+    "30 | 02 — left revenue, right vehicles",
+    "15 | 15 — dono cars ki fee",
+    "02 | 15 — sirf aakhri car ki fee"],
+ e:"SW4 = 1 stats mode hai: left = vehicles, right = revenue. Har accept pe vehicles +1 aur revenue += fee, to 2 cars ke baad 02 | 30."},
+
+{t:"Scenario",q:"Car ne 10 dala tha, alarm jal raha tha. Beech transaction me BTN3 (reset) daba diya.",a:"Kya hoga?",
+ o:["Sab zero: machine s0, display 00 | 00, revenue aur vehicles bhi 0",
+    "Sirf paid zero hoga, revenue bacha rahega",
+    "Gate khul jayega taake car nikal jaye",
+    "Kuch nahi, reset sirf idle me kaam karta hai"],
+ e:"BTN3 asynchronous reset hai — state, paid, revenue, vehicles, timer, alarm sab registers foran 0. Is liye demo se pehle reset matlab stats bhi fresh."},
+
+{t:"Scenario",q:"Payment state (s2) me coin 10 select hai. BTN1 ko 2 second tak daba ke rakha.",a:"Paid kitna barhega?",
+ o:["Sirf ek dafa, 10 — hold karne se repeat nahi hota",
+    "Har 10 ms pe 10 add hota rahega",
+    "2 second me 2 dafa, total 20",
+    "Bilkul nahi, lamba press reject ho jata hai"],
+ e:"L2P (level-to-pulse) circuit ek press ko sirf ek pulse banata hai. Dobara coin chahiye to button chor ke phir dabana hoga."},
+
+{t:"Scenario",q:"Van (fee 25) ne 10 dala. Phir coin switches 20 pe kar diye, lekin BTN1 abhi nahi dabaya.",a:"Paid abhi kitna hai, aur BTN1 dabane pe kya hoga?",
+ o:["Paid abhi 10 hai; BTN1 dabane pe 20 add ho ke 30 ho jayega",
+    "Paid switch badalte hi 30 ho gaya",
+    "Paid 10 hai; BTN1 pe purana 10 hi dobara add hoga",
+    "Paid 20 ho gaya, purana coin replace ho gaya"],
+ e:"Coin value switch se live aati hai, lekin paid register sirf add_payment strobe pe update hota hai — yani BTN1 ke pulse pe. Pehle coin select karo, phir BTN1 dabao."},
+
+{t:"Scenario",q:"Display 15 | 10 hai, SW4 = 0, aur alarm LED jal rahi hai.",a:"Is ka matlab kya hai?",
+ o:["Car ki fee 15 hai, sirf 10 mile hain — machine s2 me baaki paisay ka wait kar rahi hai",
+    "Car guzar chuki hai, 10 revenue hai",
+    "Display kharab hai, 15 | 10 kabhi nahi aana chahiye",
+    "Change 10 wapas mil raha hai"],
+ e:"Left = fee, right = paid. Paid fee se kam hai, is liye alarm ON hai aur gate band hai. Kam az kam 5 aur chahiye."},
+
+{t:"Scenario",q:"Gate LED (LD0) abhi jali hai.",a:"Ye kitni dair jali rahegi?",
+ o:["Exactly 4.000 second, phir change state aayegi",
+    "Jab tak BTN0 dobara na dabao",
+    "Lagbhag 3 se 4 second, kabhi kam kabhi zyada",
+    "Exactly 2.000 second"],
+ e:"s4 me timer 0,1,2,3 ginta hai aur har count 1 second ka hai. Timer state me ghuste hi fresh 0 se shuru hota hai, is liye gate hamesha bilkul 4.000 s khula rehta hai — 3–4 s wali uncertainty nahi."},
+
+{t:"Scenario",q:"Truck (fee 40) ne coin 50 dala aur guzar gaya. SW4 = 1 kar ke stats dekhe.",a:"Stats kya honge?",
+ o:["01 | 40 — revenue me fee add hui, 10 change wapas gaya",
+    "01 | 50 — jo diya wo saara revenue",
+    "01 | 10 — sirf change revenue hai",
+    "50 | 01 — left revenue, right vehicles"],
+ e:"Accept pe revenue += fee (40), paid nahi. Change 50 − 40 = 10 s5 me dikh ke wapas jata hai. Left vehicles, right revenue."},
+
+{t:"Scenario",q:"Board program kiya, lekin digits ajeeb/garbled shapes me dikh rahe hain — sahi numbers nahi ban rahe.",a:"Sab se pehle kya check karoge?",
+ o:["UCF me seg pin order — is design me seg[6]=a … seg[0]=g hai; purani UCF ulta order degi",
+    "Clock pin T9 galat hai",
+    "BTN3 dabana bhool gaye",
+    "SW4 = 1 reh gaya hai"],
+ e:"Is code me seg[6:0] = {a,b,c,d,e,f,g} aur dp alag pin pe hai. Purani UCF (seg<0>=CA …) lagao to har segment galat pin pe jayega aur digits garbled dikhenge. Corrected UCF use karo."},
+
+{t:"Scenario",q:"Coin select kar ke BTN1 ko sirf 5 ms ke liye tap kiya — bohat hi halki si touch.",a:"Coin add hoga?",
+ o:["Nahi — debouncer itni choti tap ko bounce samajh ke ignore kar dega",
+    "Haan, 5 ms kaafi hai",
+    "Haan, lekin do dafa add hoga",
+    "Machine reset ho jayegi"],
+ e:"Debouncer button ko 10 ms wale ticks pe stable dekhna chahta hai. 5 ms ki tap stable sabit hi nahi hoti, is liye insert pulse banta hi nahi. Button theek se dabao."},
+
+{t:"Scenario",q:"Car select kar ke BTN0 dabaya, display 15 | 00 aa gaya. Ab vehicle switches Truck (11) pe kar diye.",a:"Fee kya hogi?",
+ o:["15 hi rahegi — class s1 me register me save ho chuki hai",
+    "40 ho jayegi, switch live hai",
+    "25 ho jayegi, darmiyan wali value",
+    "0 ho jayegi, dobara BTN0 dabana hoga"],
+ e:"Vehicle class sirf s1 CLASSIFY ke ek cycle me load_class se save hoti hai. Us ke baad switch ghumane se fee nahi badalti — coin ke ulta, jo live hai."},
+
+{t:"Scenario",q:"Car payment ka wait kar rahi hai (s2). Ghalti se BTN0 dobara daba diya.",a:"Kya hoga?",
+ o:["Kuch nahi — arrive sirf s0 me suna jata hai",
+    "Nayi vehicle classify ho jayegi, fee dobara load hogi",
+    "Paid zero ho jayega",
+    "Gate khul jayega"],
+ e:"NSL me arrive sirf s0 ka transition hai. s2 me BTN0 ka pulse ignore ho jata hai, transaction waisa hi chalta hai."},
+
+{t:"Scenario",q:"Machine idle hai (s0, display 00 | 00). Koi vehicle nahi aayi, lekin BTN1 daba diya.",a:"Kya hoga?",
+ o:["Kuch nahi — coin sirf s2 me add hota hai",
+    "Paid me coin add ho jayega, agli vehicle ko faida hoga",
+    "Gate khul jayega",
+    "Alarm jal jayegi"],
+ e:"add_payment = (cs == s2) && insert. s0 me insert pulse ka koi asar nahi, paid 0 hi rehta hai."},
+
+{t:"Scenario",q:"Payment ke doran BTN2 dabaya aur SW6 bhi flip kar diya.",a:"Kya hoga?",
+ o:["Kuch nahi — BTN2 aur SW5–SW7 is design me unused hain",
+    "Transaction cancel ho jayegi",
+    "Fee aadhi ho jayegi",
+    "Display stats mode me chala jayega"],
+ e:"Top module sirf btn[0], btn[1], btn[3] aur sw[4:0] use karta hai. Baaki pins UCF me hain lekin logic se connected nahi."},
+
+{t:"Scenario",q:"Bike (fee 5) wale ne ghalti se coin 50 dal diya.",a:"Change aur revenue kya honge?",
+ o:["Change 45 dikhega, revenue me sirf 5 add hoga",
+    "Change 0, revenue me 50 add hoga",
+    "Machine 50 reject kar degi, coin chota dalna hoga",
+    "Change 45 aur revenue me bhi 45"],
+ e:"enough = (50 >= 5) = 1, accept ho jayega. Change = 50 − 5 = 45 s5 me, aur revenue += fee = 5."},
+
+{t:"Scenario",q:"Car ne 10 + 5 dala — bilkul exact fee 15 puri ho gayi.",a:"Gate ke baad kya hoga?",
+ o:["s5 me display 15 | 00 exactly 2 second, phir idle",
+    "Change state skip ho jayegi, foran idle",
+    "Display 15 | 15 dikhega",
+    "Alarm jalegi kyunke change 0 hai"],
+ e:"Exact payment pe bhi machine s5 se guzarti hai — change = 15 − 15 = 0, 2 second dikhta hai. State sequence kabhi skip nahi hoti."},
+
+{t:"Scenario",q:"Gate khula hai (s4). Beech me SW4 = 1 kar diya.",a:"Display aur gate pe kya asar hoga?",
+ o:["Display stats (vehicles | revenue) dikhayega — jo accept pe pehle hi update ho chuke hain — gate apne 4 second pure karega",
+    "Gate foran band ho jayega",
+    "Stats abhi purane honge, gate band honay pe update honge",
+    "Transaction restart ho jayegi"],
+ e:"SW4 sirf display_mux ko control karta hai, FSM ko nahi. Aur revenue/vehicles accept ke pal (s3) update ho jate hain, gate khatam honay ka wait nahi karte."},
+
+{t:"Scenario",q:"State LEDs pe LD7=1, LD6=0, LD5=0 hai aur gate LED bhi jal rahi hai.",a:"Machine kis state me hai?",
+ o:["s4 OPEN_GATE (binary 100)",
+    "s1 CLASSIFY (binary 001)",
+    "s5 RETURN_CHANGE (binary 101)",
+    "s0 WAIT_VEHICLE (binary 000)"],
+ e:"LD7–LD5 pe state binary me dikhti hai. 100 = 4 = s4, aur gate_open sirf s4 me 1 hota hai — dono baatein match karti hain."},
+
+{t:"Scenario",q:"State LEDs 101 dikha rahe hain aur display 25 | 05 hai.",a:"Kya ho raha hai?",
+ o:["s5 RETURN_CHANGE — van ka change 5 dikh raha hai, 2 second baad idle",
+    "s5 me van ki fee 5 hai",
+    "Machine atak gayi hai, 101 illegal state hai",
+    "Stats mode me 25 vehicles aur 5 revenue hai"],
+ e:"101 = 5 = s5. Left fee 25, right change 05. Illegal states 110 aur 111 hain, 101 bilkul legal hai."},
+
+{t:"Scenario",q:"Bohat si vehicles ke baad revenue andar 155 ho gaya. SW4 = 1 kar ke stats dekhe.",a:"Right side pe kya dikhega?",
+ o:["55 — display sirf 2 digits dikhata hai, value mod-100 dikhti hai",
+    "155 — teeno digits aa jayenge",
+    "15 — pehle do digits",
+    "00 — overflow pe display band ho jata hai"],
+ e:"binary_to_bcd2 value ko mod-100 kar ke 2 digits banata hai. Andar revenue 155 hi hai, display pe 55 dikhega. Ye ghalti nahi, 2-digit limit hai."},
+
+{t:"Scenario",q:"Revenue andar 250 hai. Ek truck (fee 40) aur guzar gaya.",a:"Revenue ab kitna hoga aur display pe kya dikhega?",
+ o:["Andar 34 (290 ka 8-bit wrap), display pe 34",
+    "Andar 290, display pe 90",
+    "255 pe ruk jayega (saturate)",
+    "0 ho jayega, counter reset ho jata hai"],
+ e:"Revenue 8-bit register hai: 250 + 40 = 290, jo 256 se wrap ho ke 34 ban jata hai. Display mod-100 hai to 34 hi dikhega. Demo scale pe ye kabhi nahi aata, lekin sir pooch sakte hain."},
+
+{t:"Scenario",q:"Car ne 10 dala, fee 15 hai. Sir poochte hain: change = paid − fee = 10 − 15, to display pe 251 kyun nahi aata?",a:"Sahi jawab kya hai?",
+ o:["Change enough se gated hai: paid < fee ho to change = 0 rakha jata hai",
+    "Subtractor negative number nahi bana sakta, wo ruk jata hai",
+    "Display 251 dikhata hai lekin hum dekh nahi sakte",
+    "Paid register 10 ki jagah 251 store karta hai"],
+ e:"8-bit me 10 − 15 wrap ho ke 251 banta hai. Is liye code me change = enough ? (paid − fee) : 0 hai — kam payment pe change hamesha 0."},
+
+{t:"Scenario",q:"BTN0 dabate waqt button bounce hua — signal kai dafa tezi se 0/1 hua, phir stable 1 ho gaya.",a:"Kitni vehicles register hongi?",
+ o:["Sirf ek — debouncer bounce saaf karta hai, L2P ek pulse banata hai",
+    "Har bounce pe ek, kai vehicles",
+    "Ek bhi nahi, bounce pe machine atak jati hai",
+    "Do — ek bounce pe, ek stable pe"],
+ e:"Synchronizer + debouncer + L2P ki chain isiliye hai: ganda button signal saaf ek pulse ban jata hai."},
+
+{t:"Scenario",q:"BTN3 ko daba ke rakha hai, chor nahi rahe.",a:"Machine ka kya haal hoga?",
+ o:["Reset me hi rahegi; chorne ke lagbhag 20 ms baad s0 se chalegi",
+    "Ek dafa reset ho ke chal paregi, hold ka asar nahi",
+    "Gate khul jayega",
+    "Display pe saare digits 8 ho jayenge"],
+ e:"reset_conditioner reset foran assert karta hai, lekin release tab karta hai jab button stable low ho jaye — 999999 cycles at 50 MHz ≈ 20 ms. Is se release saaf hota hai."},
+
+{t:"Scenario",q:"Ek car guzar chuki (revenue 15). Bina reset kiye van aayi, BTN0 dabaya.",a:"Display aur revenue ka kya hoga?",
+ o:["Display 25 | 00 — paid fresh 0 se; revenue 15 stats me bacha rahega",
+    "Display 25 | 15 — purana paid carry forward",
+    "Revenue zero ho jayega, har vehicle pe reset hota hai",
+    "Display 15 | 00 — purani fee hi chalegi"],
+ e:"Paid pichli transaction ke s5 ke aakhir me clear ho chuka tha. Revenue/vehicles sirf reset pe zero hote hain, har vehicle pe nahi."},
+
+{t:"Scenario",q:"Car aayi, display 15 | 00 hai. Coin switches 50 pe kar diye lekin BTN1 nahi dabaya.",a:"Paid kitna hai?",
+ o:["0 — coin select karna kaafi nahi, BTN1 ka pulse chahiye",
+    "50 — switch lagate hi coin add ho jata hai",
+    "15 — fee ke barabar auto-add",
+    "Alarm jal jayegi"],
+ e:"payment_mux sirf coin ki value tayyar rakhta hai. Paid register tabhi update hota hai jab s2 me insert pulse aaye."},
+
+{t:"Scenario",q:"Gate khula hai (s4), car guzar rahi hai. Kisi ne BTN1 daba diya coin 50 select kar ke.",a:"Kya hoga?",
+ o:["Kuch nahi — insert sirf s2 me suna jata hai, paid aur gate timing waisi hi rahegi",
+    "Paid me 50 add ho jayega, change barh jayega",
+    "Gate ka time dobara 4 second se shuru ho jayega",
+    "Agli vehicle ke liye 50 advance jama ho jayega"],
+ e:"add_payment = (cs == s2) && insert. s4 me ye strobe 0 hai, is liye datapath kuch add nahi karta."},
+
+{t:"Scenario",q:"Simulation waveform me ek waqt me sirf ek digit ka anode active (0) dikh raha hai, baaki teen 1 hain.",a:"Kya ye ghalti hai?",
+ o:["Nahi — display multiplexing hai: har digit 0.25 ms ke liye bari bari jalta hai, aankh ko chaaron jale lagte hain",
+    "Haan, chaaron anode ek saath 0 honay chahiye",
+    "Haan, teen digits kharab hain",
+    "Nahi, lekin is ka matlab hai display band hai"],
+ e:"sevenseg_driver p_scan (har 0.25 ms) pe digit badalta hai. Scanning itni tez hai ke persistence of vision se chaaron digits ek saath jale nazar aate hain."},
+
+{t:"Scenario",q:"Poori transaction me LD2, LD3, LD4 kabhi nahi jale aur decimal point bhi hamesha band raha.",a:"Kya ye normal hai?",
+ o:["Haan — LD2–LD4 code me 000 pe band rakhe hain aur dp = 1 (active-low, matlab OFF) hai",
+    "Nahi, ye LEDs kharab hain",
+    "Nahi, dp har digit ke saath jalna chahiye",
+    "Haan, lekin sirf reset ke baad aisa hota hai"],
+ e:"Top module me led[4:2] = 3'b000 aur dp = 1'b1 assign hai. Segment/anode/dp active-low hain: 0 = ON, 1 = OFF."},
+
+/* ---------- SIR MIGHT ASK ---------- */
+{t:"Sir might ask",q:"Sir: “6 states kyun banaye? Kam states me kaam nahi ho sakta tha?”",a:"Best jawab kya hai?",
+ o:["Har state ek step hai: wait, classify, payment, check, gate, change — is se sequence kabhi ulta nahi hota, gate payment check se pehle khul hi nahi sakta",
+    "6 states board pe 6 LEDs hain is liye",
+    "Zyada states matlab zyada marks",
+    "Verilog me kam az kam 6 states lazmi hain"],
+ e:"FSM ka faida yehi hai: har step alag state, transition sirf shart puri honay pe. s1 aur s3 ek-ek cycle ke action/check states hain, s4/s5 timed hain."},
+
+{t:"Sir might ask",q:"Sir: “Code me CSL, NSL, OPL alag alag kyun likhe hain?”",a:"Best jawab kya hai?",
+ o:["CSL clock pe current state/register rakhta hai, NSL combinationally next value calculate karta hai, OPL outputs deta hai — course ki SMD style hai, latch nahi banta aur timing saaf rehti hai",
+    "Teeno ek hi cheez ke naam hain, sirf comments hain",
+    "CSL sirf simulation ke liye hai, board pe nahi jata",
+    "OPL clock generate karta hai"],
+ e:"Yehi teen hisse control_fsm aur datapath dono me hain. NSL pehle _ns = _cs (hold) rakhta hai, phir shartein overwrite karti hain — is se latch nahi banta."},
+
+{t:"Sir might ask",q:"Sir: “Tumhari machine Moore hai ya Mealy? Saboot do.”",a:"Best jawab kya hai?",
+ o:["Mixed hai: gate_open sirf state pe hai (Moore), lekin add_payment = s2 && insert aur accept = s3 && enough state + input dono pe hain (Mealy strobes)",
+    "Pure Moore hai, saare outputs sirf state pe hain",
+    "Pure Mealy hai, saare outputs input pe hain",
+    "Na Moore na Mealy, ye counter hai"],
+ e:"Zyada tar outputs Moore hain (load_class, gate_open, timer_enable), lekin coin add aur accept walay strobes input pe bhi depend karte hain — is liye sahi jawab 'mixed' hai."},
+
+{t:"Sir might ask",q:"Sir: “Button ke saath synchronizer kyun lagaya? Seedha FSM ko kyun nahi diya?”",a:"Best jawab kya hai?",
+ o:["Button asynchronous hai; clock edge ke beech change ho to flip-flop metastable ho sakta hai. Do flip-flops ki chain is risk ko practically khatam kar deti hai",
+    "Synchronizer button ki speed barhata hai",
+    "Ye coin ki value select karta hai",
+    "Ye display scan karta hai"],
+ e:"Insaan ka button clock se sync nahi hota. Pehla flip-flop metastable ho bhi jaye to doosre tak signal settle ho jata hai."},
+
+{t:"Sir might ask",q:"Sir: “Debouncer aur L2P dono kyun? Ek se kaam nahi chalta?”",a:"Best jawab kya hai?",
+ o:["Debouncer bounce saaf kar ke stable level deta hai; L2P us level ko ek pulse banata hai taake hold karne pe coin baar baar add na ho",
+    "Dono ek hi kaam karte hain, backup ke liye hain",
+    "Debouncer coin add karta hai, L2P gate kholta hai",
+    "L2P clock divider hai"],
+ e:"button_process = synchronizer → debouncer → L2P. Teeno ka kaam alag hai: sync, saaf level, ek pulse."},
+
+{t:"Sir might ask",q:"Sir: “10 ms aur 1 second ka pulse kaise banaya? Calculation batao.”",a:"Best jawab kya hai?",
+ o:["Clock 50 MHz hai. 0 se 499999 tak count = 500000 cycles = 10 ms. 0 se 49999999 tak = 50,000,000 cycles = 1 s",
+    "499999 cycles matlab 499999 ms",
+    "Board khud 10 ms aur 1 s ke signal deta hai",
+    "Delay statement #10 use kiya hai"],
+ e:"Period 20 ns hai. 500000 × 20 ns = 10 ms, aur 50,000,000 × 20 ns = 1 s. LAST value hamesha cycles − 1 hoti hai kyunke count 0 se shuru hota hai."},
+
+{t:"Sir might ask",q:"Sir: “Control aur datapath alag kyun? Ek hi module me sab kyun nahi?”",a:"Best jawab kya hai?",
+ o:["Control FSM faisla karta hai KAB kya hoga (strobes), datapath registers aur hisaab rakhta hai (fee, paid, revenue). Feedback enough aur timer se wapas aata hai — SMD method yehi hai",
+    "Datapath faisla karta hai, control hisaab rakhta hai",
+    "Alag karna Verilog ki majboori hai",
+    "Control sirf display ke liye hai"],
+ e:"CU strobes bhejta hai: load_class, add_payment, accept, clear_payment, timer_enable/clear. DP un pe registers update karta hai aur enough/timer feedback deta hai."},
+
+{t:"Sir might ask",q:"Sir: “Mux, comparator aur subtractor — teeno ka kaam batao.”",a:"Best jawab kya hai?",
+ o:["toll_mux class se fee, payment_mux switch se coin select karta hai; comparator paid >= fee pe enough deta hai; subtractor paid − fee se change nikalta hai",
+    "Mux compare karta hai, comparator select karta hai, subtractor add karta hai",
+    "Teeno display ke liye hain",
+    "Comparator fee select karta hai, mux change nikalta hai"],
+ e:"Datapath ke calculation blocks yehi hain, saath me teen adder8: paid+coin, revenue+fee, vehicles+1."},
+
+{t:"Sir might ask",q:"Sir: “Car 20 deti hai, fee 15 hai. Revenue me 20 kyun nahi, 15 kyun add hota hai?”",a:"Best jawab kya hai?",
+ o:["5 change wapas jata hai — plaza ki kamai sirf fee hai, is liye revenue += fee",
+    "5 tax kat jata hai",
+    "Register 20 store nahi kar sakta",
+    "Revenue me hamesha paid − 5 add hota hai"],
+ e:"Adder revenue + fee calculate karta hai, revenue + paid nahi. Change alag se subtractor se nikal ke s5 me dikhta hai."},
+
+{t:"Sir might ask",q:"Sir: “Display pe chaaron digits ek saath kaise jale dikhte hain jab pins shared hain? Aur active-low ka matlab?”",a:"Best jawab kya hai?",
+ o:["Ek waqt me ek digit ka anode 0 hota hai, har 0.25 ms pe digit badalta hai — tez scanning se chaaron jale lagte hain. Active-low matlab 0 = ON, 1 = OFF",
+    "Chaaron digits ko alag alag segment pins mili hain",
+    "Active-low matlab display ulta laga hai",
+    "Digits ek saath jalte hain kyunke clock 50 MHz hai"],
+ e:"seg pins chaaron digits me shared hain, an[3:0] bari bari ek digit select karta hai (1110, 1101, 1011, 0111). Poora refresh 1 kHz hai, flicker nazar nahi aata."},
+
+{t:"Sir might ask",q:"Sir: “BCD conversion me mod-100 kyun kiya? Revenue 155 ho to 55 dikhana ghalti nahi?”",a:"Best jawab kya hai?",
+ o:["Har value ke liye sirf 2 digits hain, is liye binary_to_bcd2 pehle 100/200 subtract kar ke mod-100 karta hai, phir tens/ones nikalta hai. Andar value 155 hi rehti hai",
+    "155 store hi nahi ho sakta, is liye 55 ho jata hai",
+    "Ye ek bug hai jo theek karna baaki hai",
+    "BCD me 100 se bari value hoti hi nahi"],
+ e:"Division hardware mehenga hota hai, is liye subtraction loop se tens nikale hain. 2-digit display ki limit hai, design ka faisla hai — bug nahi."},
+
+{t:"Sir might ask",q:"Sir: “State register 3-bit ka kyun hai? Aur 110, 111 codes ka kya hoga?”",a:"Best jawab kya hai?",
+ o:["6 states ke liye 3 bits chahiye (2 bits se sirf 4 bante). 110/111 illegal hain — NSL ka default unhe s0 pe le jata hai, machine atakti nahi",
+    "3-bit is liye ke LEDs 3 hain; 110 pe machine ruk jayegi",
+    "6 states ke liye 6 bits chahiye thay, 3 ghalti hai",
+    "110 aur 111 gate aur change ki extra states hain"],
+ e:"ceil(log2 6) = 3. Default case safe design hai: kisi wajah se illegal code aa bhi jaye to agli clock pe s0."},
+
+{t:"Sir might ask",q:"Sir: “Blocking (=) aur non-blocking (<=) kahan kahan use kiye, kyun?”",a:"Best jawab kya hai?",
+ o:["Combinational NSL/OPL me blocking (=) taake value foran use ho; sequential CSL (clock walay always) me non-blocking (<=) taake saare registers purani values se ek saath update hon",
+    "Dono har jagah barabar hain, jo marzi use karo",
+    "Blocking sirf testbench me hota hai",
+    "Non-blocking combinational me, blocking sequential me"],
+ e:"Ye course ka rule hai: @(*) walay blocks me =, posedge clk walay me <=. Ulta karne se simulation aur hardware ka behaviour alag ho sakta hai."}
+];
+
+var order = [], idx = 0, score = 0, answered = false, results = [];
+
+function shuffle(arr){
+  var a = arr.slice();
+  for(var i = a.length - 1; i > 0; i--){
+    var j = Math.floor(Math.random() * (i + 1));
+    var t = a[i]; a[i] = a[j]; a[j] = t;
+  }
+  return a;
+}
+function $(id){ return document.getElementById(id); }
+
+function startQuiz(){
+  order = shuffle(QUESTIONS.map(function(_, i){ return i; }));
+  idx = 0; score = 0; results = [];
+  $("startScreen").hidden = true;
+  $("resultScreen").hidden = true;
+  $("quizScreen").hidden = false;
+  showQuestion();
+  window.scrollTo(0, 0);
+}
+
+function showQuestion(){
+  answered = false;
+  var q = QUESTIONS[order[idx]];
+  $("qCount").textContent = "Question " + (idx + 1) + " of " + QUESTIONS.length;
+  $("scoreNow").textContent = "Score: " + score;
+  $("barFill").style.width = (idx / QUESTIONS.length * 100) + "%";
+  var tag = $("qTag");
+  tag.textContent = q.t;
+  tag.className = "tag" + (q.t === "Sir might ask" ? " sir" : "");
+  $("qText").textContent = q.q;
+  $("qAsk").textContent = q.a;
+  var fb = $("feedback");
+  fb.className = "feedback"; fb.innerHTML = "";
+  $("nextBtn").hidden = true;
+
+  var opts = shuffle(q.o.map(function(text, i){ return {text: text, correct: i === 0}; }));
+  var box = $("options");
+  box.innerHTML = "";
+  var letters = ["A", "B", "C", "D"];
+  opts.forEach(function(opt, i){
+    var btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "opt";
+    var letter = document.createElement("span");
+    letter.className = "letter"; letter.textContent = letters[i];
+    var span = document.createElement("span");
+    span.textContent = opt.text;
+    btn.appendChild(letter); btn.appendChild(span);
+    btn.addEventListener("click", function(){ answer(btn, opt, q); });
+    box.appendChild(btn);
+  });
+}
+
+function answer(btn, opt, q){
+  if(answered) return;
+  answered = true;
+  var buttons = $("options").children;
+  for(var i = 0; i < buttons.length; i++){
+    buttons[i].disabled = true;
+    var txt = buttons[i].children[1].textContent;
+    if(txt === q.o[0]) buttons[i].classList.add("correct");
+    else if(buttons[i] === btn) buttons[i].classList.add("wrong");
+    else buttons[i].classList.add("dim");
+  }
+  if(opt.correct) score++;
+  results.push({q: q, picked: opt.text, correct: opt.correct});
+  $("scoreNow").textContent = "Score: " + score;
+  $("barFill").style.width = ((idx + 1) / QUESTIONS.length * 100) + "%";
+  var fb = $("feedback");
+  fb.className = "feedback show " + (opt.correct ? "good" : "bad");
+  fb.innerHTML = "";
+  var head = document.createElement("b");
+  head.textContent = opt.correct ? "Sahi jawab ✓" : "Galat — sahi jawab upar green me hai";
+  var p = document.createElement("p");
+  p.textContent = q.e;
+  fb.appendChild(head); fb.appendChild(p);
+  var next = $("nextBtn");
+  next.textContent = (idx === QUESTIONS.length - 1) ? "Result dekho →" : "Agla sawal →";
+  next.hidden = false;
+  next.focus();
+}
+
+function nextQuestion(){
+  if(idx < QUESTIONS.length - 1){
+    idx++;
+    showQuestion();
+    window.scrollTo(0, 0);
+  } else {
+    showResult();
+  }
+}
+
+function showResult(){
+  $("quizScreen").hidden = true;
+  $("resultScreen").hidden = false;
+  var total = QUESTIONS.length;
+  $("finalScore").textContent = score + " / " + total;
+  var pct = score / total;
+  var verdict;
+  if(pct >= 0.9) verdict = "Zabardast — board situations aur sir ke sawal, dono pakke hain. Viva ke liye tayyar ho.";
+  else if(pct >= 0.75) verdict = "Bohat acha. Neeche jo galat hue, sirf un ki wajah dobara parh lo.";
+  else if(pct >= 0.55) verdict = "Theek hai, lekin kuch situations abhi kachi hain. Review parho, phir dobara try karo.";
+  else verdict = "Abhi practice chahiye. Pehle flashcards se basics pakke karo, phir ye quiz dobara do.";
+  $("verdict").textContent = verdict;
+
+  var list = $("reviewList");
+  list.innerHTML = "";
+  results.forEach(function(r, i){
+    var div = document.createElement("div");
+    div.className = "review-item";
+    var pill = document.createElement("span");
+    pill.className = "pill " + (r.correct ? "ok" : "no");
+    pill.textContent = (i + 1) + ". " + r.q.t + (r.correct ? " — sahi" : " — galat");
+    div.appendChild(pill);
+    var qp = document.createElement("p");
+    qp.className = "q"; qp.textContent = r.q.q + " " + r.q.a;
+    div.appendChild(qp);
+    if(!r.correct){
+      var yours = document.createElement("p");
+      yours.className = "yours"; yours.textContent = "Tumhara jawab: " + r.picked;
+      div.appendChild(yours);
+    }
+    var right = document.createElement("p");
+    right.className = "right"; right.textContent = "Sahi jawab: " + r.q.o[0];
+    div.appendChild(right);
+    var why = document.createElement("p");
+    why.className = "why"; why.textContent = r.q.e;
+    div.appendChild(why);
+    list.appendChild(div);
+  });
+  window.scrollTo(0, 0);
+}
+
+$("startBtn").addEventListener("click", startQuiz);
+$("nextBtn").addEventListener("click", nextQuestion);
+$("retakeBtn").addEventListener("click", startQuiz);
+</script>
+</body>
+</html>
